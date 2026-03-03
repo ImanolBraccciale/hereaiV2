@@ -25,7 +25,7 @@ export default function TrendingSidebar({ onSearchClick }: TrendingSidebarProps)
       {/* Header */}
       <div className="flex items-center justify-between border-b border-border px-4 py-3">
         <div className="flex items-center gap-2">
-          <h2 className="text-sm font-bold">Tendencias</h2>
+          <h2 className="text-sm font-bold">Lo que la gente pregunta</h2>
           <span className="live-pulse-dot h-2 w-2 rounded-full bg-success" />
         </div>
         <span className="text-[10px] text-muted">
@@ -41,7 +41,7 @@ export default function TrendingSidebar({ onSearchClick }: TrendingSidebarProps)
             tab === "searches" ? "border-b-2 border-primary text-primary" : "text-muted hover:text-foreground"
           }`}
         >
-          Busquedas
+          Preguntas
         </button>
         <button
           onClick={() => setTab("products")}

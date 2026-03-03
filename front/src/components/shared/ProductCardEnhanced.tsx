@@ -48,7 +48,7 @@ export default function ProductCardEnhanced({
 
       {/* Discount badge */}
       {discountPct > 0 && (
-        <span className="absolute right-2 top-2 z-10 rounded-lg bg-danger px-2 py-0.5 text-[11px] font-bold text-white shadow-sm">
+        <span className="absolute right-2 top-2 z-10 rounded-lg bg-foreground/80 px-2 py-0.5 text-[11px] font-bold text-white shadow-sm">
           -{discountPct}% OFF
         </span>
       )}
@@ -96,19 +96,14 @@ export default function ProductCardEnhanced({
           )}
         </div>
 
-        {/* Stores + stock scarcity */}
+        {/* Stores */}
         <div className="mt-1 flex items-center justify-between">
           <span className="text-[10px] text-muted">{product.platforms.length} tiendas</span>
-          {product.stockLevel !== undefined && product.stockLevel < 10 && (
-            <span className="text-[10px] font-bold text-danger animate-gentlePulse">
-              Quedan {product.stockLevel}!
-            </span>
-          )}
         </div>
       </button>
 
-      {/* Compare checkbox */}
-      <div className="border-t border-border/50 px-3 py-2">
+      {/* Compare checkbox - hidden by default, shown on hover */}
+      <div className="border-t border-border/50 px-3 py-2 opacity-0 group-hover:opacity-100 transition-opacity">
         <label className={`flex cursor-pointer items-center gap-2 text-xs ${!isComparing && compareFull ? "opacity-40" : ""}`}>
           <input
             type="checkbox"

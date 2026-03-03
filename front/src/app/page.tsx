@@ -4,16 +4,17 @@ import { useState, useMemo } from "react";
 import Header from "@/components/shared/Header";
 import ChatInput from "@/components/chat/ChatInput";
 import VsComparison from "@/components/chat/VsComparison";
+import AiAnalysisCard from "@/components/chat/AiAnalysisCard";
+import type { QuickTake, AiAnalysis } from "@/components/chat/AiAnalysisCard";
 import ProductModal from "@/components/chat/ProductModal";
 import UserProfileCard from "@/components/chat/UserProfileCard";
 import TypingIndicator from "@/components/chat/TypingIndicator";
 import DailyDealBanner from "@/components/shared/DailyDealBanner";
-import FilterChips, { ActiveFilters, applyFilters } from "@/components/shared/FilterChips";
 import CategoryTile from "@/components/shared/CategoryTile";
 import ProductCardEnhanced from "@/components/shared/ProductCardEnhanced";
 import MobileBottomNav from "@/components/shared/MobileBottomNav";
 import TrendingSidebar from "@/components/shared/TrendingSidebar";
-import FlashDealsSidebar from "@/components/shared/FlashDealsSidebar";
+import AiInsightsSidebar from "@/components/shared/AiInsightsSidebar";
 import { useWishlist } from "@/hooks/useWishlist";
 import { useCompareList } from "@/hooks/useCompareList";
 import {
@@ -45,6 +46,8 @@ interface Message {
   otherPhones?: Product[];
   userProfile?: UserProfile;
   followUps?: string[];
+  quickTakes?: QuickTake[];
+  aiAnalysis?: AiAnalysis;
 }
 
 /* ── Home components ── */
@@ -77,18 +80,14 @@ export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isTyping, setIsTyping] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [homeFilters, setHomeFilters] = useState<ActiveFilters>({ priceRange: null, brand: null, use: null });
   const showHome = messages.length === 0;
 
   const wishlist = useWishlist();
   const compareList = useCompareList();
 
   const filteredProducts = useMemo(() => {
-    const sorted = [...mockProducts].sort((a, b) => b.demandScore - a.demandScore);
-    const hasAnyFilter = homeFilters.priceRange || homeFilters.brand || homeFilters.use;
-    if (!hasAnyFilter) return sorted.slice(0, 12);
-    return applyFilters(sorted, homeFilters);
-  }, [homeFilters]);
+    return [...mockProducts].sort((a, b) => b.demandScore - a.demandScore).slice(0, 8);
+  }, []);
 
   const simulateResponse = (query: string) => {
     setIsTyping(true);
@@ -103,60 +102,136 @@ export default function Home() {
       let verdict = "";
       let followUps: string[] = [];
       let userProfile: UserProfile | undefined;
+      let quickTakesData: QuickTake[] | undefined;
+      let aiAnalysisData: AiAnalysis | undefined;
 
       const phones = mockProducts.filter(p => p.category === "Celulares");
 
       // ── Samsung vs iPhone (VS comparison) ──
       if (q.includes("samsung vs iphone") || q.includes("s24 vs iphone") || q.includes("galaxy vs iphone")) {
-        responseText = "Armé la comparativa completa entre los 2 mejores celulares del mercado:";
+        responseText = "La batalla de los dos titanes del mercado argentino. Comparé precios en 3 tiendas, specs técnicas y experiencia real de uso para darte una respuesta clara.";
         vs = {
           productA: phones.find(p => p.id === "cel-1")!,
           productB: phones.find(p => p.id === "cel-2")!,
           verdict: "El S24 Ultra gana por $300K menos, cámara de 200MP, S Pen, y Galaxy AI 100% en español. El iPhone gana en video, chip A18 Pro, y ecosistema Apple. Si ya tenés Mac/iPad, iPhone. Si no, el Samsung es mejor inversión en Argentina.",
+        };
+        quickTakesData = [
+          { icon: "trophy", text: "Samsung gana 4 de 6 categorías técnicas en nuestra comparativa", highlight: true },
+          { icon: "wallet", text: "$300K más barato que el iPhone 16 Pro Max en Argentina" },
+          { icon: "camera", text: "200MP vs 48MP — mejor zoom óptico (5x vs 3x) y modo noche" },
+          { icon: "bolt", text: "Galaxy AI funciona 100% en español, Apple Intelligence todavía no" },
+          { icon: "warning", text: "Si ya tenés Mac o iPad, el ecosistema Apple puede justificar la diferencia" },
+        ];
+        aiAnalysisData = {
+          winner: "Samsung Galaxy S24 Ultra",
+          winnerReason: "Mejor relación precio-calidad en Argentina",
+          confidence: "alta",
+          detailLines: [
+            "Para la mayoría de usuarios en Argentina que no están atados al ecosistema Apple, el S24 Ultra ofrece más tecnología por menos plata. La cámara de 200MP, el S Pen incluido y Galaxy AI en español lo hacen imbatible en su rango.",
+          ],
         };
         otherPhones = phones.filter(p => ["cel-3", "cel-4"].includes(p.id));
         followUps = ["Xiaomi 14 Ultra vs Samsung S24", "Celulares gama media", "Mejor cámara celular"];
 
       // ── Gama media (VS comparison) ──
       } else if (q.includes("a55 vs") || q.includes("gama media") || q.includes("celular gama media")) {
-        responseText = "Los 2 gama media más vendidos de Argentina frente a frente:";
+        responseText = "Analicé los 2 gama media más vendidos de Argentina. La diferencia de precio es chica, pero la experiencia a largo plazo cambia mucho según cuál elijas.";
         vs = {
           productA: phones.find(p => p.id === "cel-5")!,
           productB: phones.find(p => p.id === "cel-6")!,
           verdict: "El A55 gana en confiabilidad: IP67 real, 4 años de updates, y pantalla AMOLED superior. El Redmi tiene carga 120W y más RAM (12GB vs 8GB), pero los 200MP son marketing — el A55 saca mejores fotos de noche. Para uso diario, Samsung A55.",
+        };
+        quickTakesData = [
+          { icon: "trophy", text: "Samsung A55 gana en durabilidad: IP67, 4 años de actualizaciones garantizadas", highlight: true },
+          { icon: "bolt", text: "Redmi Note 13 Pro carga a 120W — de 0 a 100% en 19 minutos" },
+          { icon: "camera", text: "Los 200MP de Redmi son marketing: el A55 saca mejores fotos de noche" },
+          { icon: "check", text: "Pantalla AMOLED del A55 tiene mejor calibración de colores" },
+        ];
+        aiAnalysisData = {
+          winner: "Samsung Galaxy A55",
+          winnerReason: "Mejor inversión a largo plazo en gama media",
+          confidence: "alta",
+          detailLines: [
+            "Si buscás un celular que dure 3+ años sin problemas, el A55 es la apuesta segura. Mejor soporte, resistencia al agua real y una pantalla que se ve increíble. El Redmi solo conviene si la carga ultra rápida es prioridad para vos.",
+          ],
         };
         otherPhones = phones.filter(p => ["cel-7", "cel-4"].includes(p.id));
         followUps = ["Samsung A55 vs Motorola Edge 50", "Celulares sub-$200K", "Mejor celular para fotos"];
 
       // ── Celulares (genérico → VS del top 2) ──
       } else if (q.includes("celular") || q.includes("telefono") || q.includes("smartphone") || q.includes("500")) {
-        responseText = `Analicé ${phones.length} celulares en 3 tiendas. Acá va la comparativa de los 2 mejores:`;
+        responseText = `Analicé ${phones.length} celulares en 3 tiendas argentinas y los rankeé por rendimiento, cámara, batería y precio. Acá van los 2 que más se destacan, con datos reales.`;
         vs = {
           productA: phones.find(p => p.id === "cel-1")!,
           productB: phones.find(p => p.id === "cel-2")!,
-          verdict: "El S24 Ultra domina en cámara (200MP), tiene S Pen, y cuesta $300K menos. El iPhone gana en chip y video. Para la mayoría en Argentina, Samsung es la mejor opción.",
+          verdict: "El S24 Ultra domina en cámara (200MP), tiene S Pen, y cuesta $300K menos. El iPhone gana en chip y video. Para la mayoría en Argentina, Samsung es la mejor opción calidad-precio.",
+        };
+        quickTakesData = [
+          { icon: "trophy", text: "Samsung S24 Ultra lidera nuestro ranking general con 92 puntos", highlight: true },
+          { icon: "wallet", text: "Mejor precio encontrado: $1.100.000 en MercadoLibre (envío gratis)" },
+          { icon: "camera", text: "Cámara de 200MP con zoom óptico 5x — la mejor del mercado" },
+          { icon: "bolt", text: "Galaxy AI en español: traducción, resumen y edición de fotos con IA" },
+          { icon: "warning", text: "Si tu presupuesto es menor a $500K, mirá la gama media" },
+        ];
+        aiAnalysisData = {
+          winner: "Samsung Galaxy S24 Ultra",
+          winnerReason: "Mejor celular overall en Argentina por precio y prestaciones",
+          confidence: "alta",
+          detailLines: [
+            "De los " + phones.length + " celulares analizados, el S24 Ultra ofrece el mejor balance entre tecnología de punta y precio en el mercado argentino. Si buscás lo mejor sin importar marca, es la elección más inteligente hoy.",
+          ],
         };
         otherPhones = phones.filter(p => ["cel-3", "cel-5", "cel-4"].includes(p.id));
         followUps = ["Samsung vs iPhone", "Celular gama media", "Celulares sub-$200K", "Xiaomi 14 Ultra análisis"];
 
       // ── iPhone / Apple (VS comparison) ──
       } else if (q.includes("iphone") || (q.includes("apple") && !q.includes("macbook") && !q.includes("airpod"))) {
-        responseText = "Análisis del iPhone 16 Pro Max frente a su principal rival:";
+        responseText = "Analicé el iPhone 16 Pro Max a fondo y lo enfrenté contra su rival directo. En Argentina el precio importa mucho, así que tuve eso en cuenta.";
         vs = {
           productA: phones.find(p => p.id === "cel-2")!,
           productB: phones.find(p => p.id === "cel-1")!,
-          verdict: "El iPhone 16 Pro Max tiene el chip más potente (A18 Pro) y el mejor video del mercado. Pero cuesta $300K más que el S24 Ultra en Argentina. Si ya tenés Mac/iPad, el ecosistema Apple justifica el precio. Si no, Samsung te da más por menos.",
+          verdict: "El iPhone 16 Pro Max tiene el chip más potente (A18 Pro) y el mejor video del mercado. Pero cuesta $300K más que el S24 Ultra en Argentina. Si ya tenés Mac/iPad, el ecosistema justifica el precio. Si no, Samsung te da más por menos.",
+        };
+        quickTakesData = [
+          { icon: "bolt", text: "A18 Pro es el chip más potente del mercado — ideal para gaming y video 4K", highlight: true },
+          { icon: "camera", text: "Mejor grabación de video del mercado con ProRes y Action Mode" },
+          { icon: "wallet", text: "$300K más caro que el S24 Ultra — la mayor diferencia es el precio" },
+          { icon: "check", text: "Ecosistema Apple: si tenés Mac/iPad/AirPods, todo se integra perfecto" },
+          { icon: "warning", text: "Apple Intelligence aún no disponible en español en Argentina" },
+        ];
+        aiAnalysisData = {
+          winner: "iPhone 16 Pro Max",
+          winnerReason: "Solo si ya estás en el ecosistema Apple",
+          confidence: "media",
+          detailLines: [
+            "El iPhone es un celular excepcional, pero en Argentina su precio es difícil de justificar salvo que ya tengas otros productos Apple. Si empezás de cero, el Samsung S24 Ultra te da más por menos.",
+          ],
         };
         otherPhones = phones.filter(p => ["cel-3", "cel-8"].includes(p.id));
         followUps = ["MacBook Air M4 análisis", "AirPods Pro 2 review", "Samsung vs iPhone"];
 
       // ── Xiaomi (VS comparison) ──
       } else if (q.includes("xiaomi")) {
-        responseText = "El Xiaomi 14 Ultra frente al líder del mercado:";
+        responseText = "Xiaomi siempre genera debate: specs increíbles a buen precio, pero con ciertas tradeoffs. Lo enfrenté al Samsung S24 Ultra para que veas la diferencia real.";
         vs = {
           productA: phones.find(p => p.id === "cel-3")!,
           productB: phones.find(p => p.id === "cel-1")!,
           verdict: "El Xiaomi 14 Ultra tiene cámara Leica excepcional y carga de 90W (vs 45W del Samsung). Cuesta $370K menos. Pero tiene peor soporte local, MIUI con publicidad, y solo 4 años de updates vs 7 de Samsung. Mejor calidad-precio, pero más riesgoso a largo plazo.",
+        };
+        quickTakesData = [
+          { icon: "camera", text: "Cámara Leica co-diseñada — fotos con colores más naturales y artísticos", highlight: true },
+          { icon: "bolt", text: "Carga de 90W: 0 a 100% en 30 minutos vs 1h15 del Samsung" },
+          { icon: "wallet", text: "$370K menos que el S24 Ultra — mejor precio por spec del mercado" },
+          { icon: "warning", text: "MIUI tiene publicidad integrada y el soporte local es limitado" },
+          { icon: "warning", text: "Solo 4 años de updates vs 7 de Samsung — mayor riesgo a largo plazo" },
+        ];
+        aiAnalysisData = {
+          winner: "Xiaomi 14 Ultra",
+          winnerReason: "Mejor calidad-precio si te bancás las tradeoffs de software",
+          confidence: "media",
+          detailLines: [
+            "Si priorizás cámara y carga rápida y no te molesta MIUI, el Xiaomi es una compra inteligente. Pero si querés tranquilidad a largo plazo con updates y servicio técnico, el Samsung es más seguro.",
+          ],
         };
         otherPhones = phones.filter(p => ["cel-6", "cel-4"].includes(p.id));
         followUps = ["Samsung vs iPhone", "Celular gama media Xiaomi", "Mejores cámaras celular"];
@@ -167,11 +242,23 @@ export default function Home() {
         const found = phones.find(p => p.name.toLowerCase().includes(nameQ));
         if (found && found.phoneSpecs) {
           const rival = phones.filter(p => p.id !== found.id && p.phoneSpecs).sort((x, y) => y.phoneSpecs!.puntuacion - x.phoneSpecs!.puntuacion)[0];
-          responseText = `Comparativa completa del ${found.name} vs su principal rival:`;
+          responseText = `Analicé el ${found.name} en detalle y lo comparé contra su principal competidor. Acá van los datos clave y mi opinión.`;
           vs = {
             productA: found,
             productB: rival,
             verdict: `${found.pros[0]}. ${found.description}`,
+          };
+          quickTakesData = [
+            { icon: "trophy", text: `${found.name}: puntuación ${found.phoneSpecs.puntuacion}/100 en nuestro ranking`, highlight: true },
+            { icon: "star", text: found.pros[0] },
+            { icon: "check", text: found.pros[1] || `Rating de ${found.rating}/5 con ${found.reviewCount} reviews` },
+            { icon: "wallet", text: `Mejor precio: ${formatPrice(found.bestPrice)} — disponible en ${found.platforms.length} tiendas` },
+          ];
+          aiAnalysisData = {
+            winner: found.name,
+            winnerReason: found.pros[0],
+            confidence: found.phoneSpecs.puntuacion >= 85 ? "alta" : "media",
+            detailLines: [found.description],
           };
           otherPhones = phones.filter(p => p.id !== found.id && p.id !== rival.id).slice(0, 2);
           followUps = [`${rival.name} análisis`, `Mejores celulares 2026`];
@@ -181,8 +268,19 @@ export default function Home() {
           if (foundAny) {
             recommended = foundAny;
             alternatives = mockProducts.filter(p => p.category === foundAny.category && p.id !== foundAny.id).slice(0, 3);
-            responseText = `Acá va mi análisis del ${foundAny.name}:`;
+            responseText = `Busqué el ${foundAny.name} en varias tiendas y lo comparé con las alternativas de su categoría. Acá va lo que encontré.`;
             verdict = `${foundAny.pros[0]}. ${foundAny.description}`;
+            quickTakesData = [
+              { icon: "trophy", text: `${foundAny.name}: ${foundAny.rating}/5 con ${foundAny.reviewCount} reviews`, highlight: true },
+              { icon: "star", text: foundAny.pros[0] },
+              { icon: "wallet", text: `Mejor precio: ${formatPrice(foundAny.bestPrice)}` },
+            ];
+            aiAnalysisData = {
+              winner: foundAny.name,
+              winnerReason: foundAny.pros[0],
+              confidence: foundAny.rating >= 4.5 ? "alta" : "media",
+              detailLines: [foundAny.description],
+            };
             followUps = alternatives.slice(0, 2).map(p => `Contame sobre ${p.name}`);
           } else {
             responseText = "No encontré ese producto. Probá con otra búsqueda:";
@@ -194,22 +292,64 @@ export default function Home() {
       } else if (q.includes("zapatilla") || q.includes("running") || q.includes("correr")) {
         recommended = mockProducts.find(p => p.id === "zap-1")!;
         alternatives = mockProducts.filter(p => ["zap-2", "zap-3"].includes(p.id));
-        responseText = "Comparé las 3 mejores zapatillas running para asfalto:";
+        responseText = "Comparé las 3 mejores zapatillas running para asfalto en Argentina. Tuve en cuenta durabilidad, comodidad, agarre y precio local con envío.";
         verdict = "La Pegasus 41 es la más versátil: 800+ km de vida, talle fiel, y sirve para todo. Saucony Ride 17 es más cómoda pero dura menos. Ultraboost es imbatible en lluvia.";
+        quickTakesData = [
+          { icon: "trophy", text: "Nike Pegasus 41 es la más versátil: sirve para entrenar y competir", highlight: true },
+          { icon: "bolt", text: "800+ km de vida útil — la mejor durabilidad del segmento" },
+          { icon: "check", text: "Saucony Ride 17 es más cómoda pero dura ~600 km" },
+          { icon: "warning", text: "Adidas Ultraboost tiene mejor agarre mojado pero pesa más" },
+        ];
+        aiAnalysisData = {
+          winner: "Nike Pegasus 41",
+          winnerReason: "La zapatilla más completa para el runner promedio",
+          confidence: "alta",
+          detailLines: [
+            "Si corrés 3-5 veces por semana en asfalto y buscás una sola zapatilla que sirva para todo, la Pegasus 41 es la respuesta. Talle fiel, amortiguación equilibrada y la mejor durabilidad del segmento.",
+          ],
+        };
         followUps = ["Zapatillas para trail", "Nike vs Adidas running", "Mejores zapatillas sub-$50K"];
 
       } else if (q.includes("notebook") || q.includes("laptop") || q.includes("trabajar")) {
         recommended = mockProducts.find(p => p.id === "note-1")!;
         alternatives = mockProducts.filter(p => ["note-2", "note-4", "note-3"].includes(p.id));
-        responseText = "Analicé las mejores notebooks por perfil de uso:";
+        responseText = "Analicé las mejores notebooks disponibles en Argentina según perfil de uso: productividad, portabilidad y presupuesto. Acá va mi recomendación.";
         verdict = "MacBook Air M4: 18hs batería, silenciosa, M4 vuela. Windows corporativo: ThinkPad X1. Presupuesto: Acer Aspire 5 por $630K.";
+        quickTakesData = [
+          { icon: "trophy", text: "MacBook Air M4: 18hs de batería real, fanless, rendimiento de otro planeta", highlight: true },
+          { icon: "bolt", text: "Chip M4 rinde más que un i7-13700H consumiendo la mitad de energía" },
+          { icon: "wallet", text: "Opción budget: Acer Aspire 5 por $630K cubre el 90% de necesidades" },
+          { icon: "check", text: "ThinkPad X1 Carbon: la mejor para entorno corporativo Windows" },
+        ];
+        aiAnalysisData = {
+          winner: "MacBook Air M4",
+          winnerReason: "La mejor notebook para productividad general",
+          confidence: "alta",
+          detailLines: [
+            "Si tu trabajo es navegador + Office + videollamadas, el MacBook Air M4 es imbatible. Sin ventilador, batería que dura todo el día, y el chip M4 vuela. Solo elegí Windows si necesitás software específico que no corre en Mac.",
+          ],
+        };
         followUps = ["Notebook para programar", "Notebook gaming", "Notebooks sub-$800K"];
 
       } else if (q.includes("auricular") || q.includes("bluetooth") || q.includes("anc") || q.includes("calidad-precio")) {
         recommended = mockProducts.find(p => p.id === "auri-1")!;
         alternatives = mockProducts.filter(p => ["auri-2", "auri-4", "auri-3"].includes(p.id));
-        responseText = "Comparé auriculares de $25K hasta $400K:";
+        responseText = "Comparé auriculares de $25K hasta $400K probando calidad de sonido, ANC, micrófono y comodidad. La diferencia de precio no siempre se justifica.";
         verdict = "Sony XM5: mejor sonido y ANC del mercado. iPhone users: AirPods Pro 2. Budget: QCY MeloBuds por $25K sorprenden.";
+        quickTakesData = [
+          { icon: "trophy", text: "Sony WH-1000XM5: mejor cancelación de ruido y calidad de audio", highlight: true },
+          { icon: "check", text: "AirPods Pro 2: integración perfecta si tenés iPhone" },
+          { icon: "wallet", text: "QCY MeloBuds por $25K: sorprenden con ANC decente a precio imbatible" },
+          { icon: "warning", text: "Los over-ear (Sony) cansan más en verano — considerá in-ear si vivís en zona calurosa" },
+        ];
+        aiAnalysisData = {
+          winner: "Sony WH-1000XM5",
+          winnerReason: "El mejor audio y ANC, sin importar tu ecosistema",
+          confidence: "alta",
+          detailLines: [
+            "Si el sonido es prioridad, los Sony XM5 no tienen rival. Pero si tu presupuesto es ajustado, los QCY MeloBuds a $25K son un hallazgo. Para usuarios iPhone, los AirPods Pro 2 ofrecen la mejor integración.",
+          ],
+        };
         followUps = ["QCY MeloBuds review", "Auriculares para llamadas", "Sony XM5 vs Bose"];
 
       } else if (q.includes("macbook") || q.includes("airpod")) {
@@ -235,11 +375,24 @@ export default function Home() {
 
       // ── Default → VS del celular top 2 ──
       } else {
-        responseText = "Te muestro la comparativa de los 2 celulares más buscados en Argentina:";
+        responseText = "No estoy 100% seguro de qué buscás, así que te muestro los 2 celulares más buscados en Argentina como punto de partida. Contame más para una recomendación personalizada.";
         vs = {
           productA: phones.find(p => p.id === "cel-1")!,
           productB: phones.find(p => p.id === "cel-2")!,
-          verdict: "Si me contás qué buscás (categoría, presupuesto, para qué lo vas a usar), puedo armar una comparativa personalizada.",
+          verdict: "Si me contás qué buscás (categoría, presupuesto, para qué lo vas a usar), puedo armar una comparativa personalizada con datos de precios reales.",
+        };
+        quickTakesData = [
+          { icon: "star", text: "Te muestro los 2 celulares más populares para que arranques", highlight: true },
+          { icon: "check", text: "Podés preguntarme por cualquier categoría: notebooks, auriculares, zapatillas..." },
+          { icon: "bolt", text: "Cuanto más me cuentes (presupuesto, uso, preferencias), mejor mi respuesta" },
+        ];
+        aiAnalysisData = {
+          winner: "Samsung Galaxy S24 Ultra",
+          winnerReason: "El más buscado en Argentina — pero contame qué necesitás para personalizar",
+          confidence: "media",
+          detailLines: [
+            "Esta es una recomendación genérica. Decime tu presupuesto, para qué lo vas a usar, o qué categoría te interesa y te armo algo mucho más útil.",
+          ],
         };
         otherPhones = phones.filter(p => ["cel-5", "cel-3"].includes(p.id));
         followUps = ["Mejor celular 2026", "Notebook para trabajar", "Auriculares calidad-precio", "Celular gama media"];
@@ -254,6 +407,8 @@ export default function Home() {
         recommendation: recommended ? { product: recommended, alternatives, verdict } : undefined,
         userProfile,
         followUps,
+        quickTakes: quickTakesData,
+        aiAnalysis: aiAnalysisData,
       };
 
       setMessages((prev) => [...prev, newMessage]);
@@ -283,23 +438,50 @@ export default function Home() {
 
       <main className="flex w-full min-w-0 max-w-4xl flex-1 flex-col mx-auto">
         {showHome ? (
-          <div className="flex flex-1 flex-col px-4 py-6 pb-24 md:pb-6">
-            {/* Hero */}
-            <div className="mb-6 text-center">
+          <div className="flex flex-1 flex-col px-4 pt-12 pb-24 md:pb-6">
+            {/* Hero IA */}
+            <div className="mb-8 text-center">
+              {/* AI Avatar */}
+              <div className="mb-4 flex justify-center">
+                <div className="relative flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 ring-2 ring-primary/20 ring-offset-2 ring-offset-white">
+                  <span className="text-2xl font-bold text-primary">H</span>
+                  <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary">
+                    <svg className="h-2.5 w-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+                    </svg>
+                  </span>
+                </div>
+              </div>
               <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-                Encontrá el <span className="text-primary">mejor producto</span>
+                Preguntale a <span className="text-primary">HereAI</span>
               </h1>
-              <p className="mt-2 text-sm text-muted">
-                Comparamos precios entre MercadoLibre, Tienda Nube y Shopify. Recomendaciones reales, no publicidad.
+              <p className="mx-auto mt-3 max-w-md text-sm text-muted leading-relaxed">
+                Tu asistente de compras con IA. Compara precios, analiza productos y te dice cuando conviene comprar.
               </p>
             </div>
 
-            {/* Chat input */}
-            <div className="mb-6">
-              <ChatInput onSend={handleSend} />
+            {/* ChatInput hero */}
+            <div className="mb-5">
+              <ChatInput onSend={handleSend} hero />
             </div>
 
-            {/* Daily Deal Banner */}
+            {/* Suggested queries */}
+            <div className="mb-8 flex flex-wrap justify-center gap-2">
+              {suggestedQueries.map((q) => (
+                <button
+                  key={q}
+                  onClick={() => handleSend(q)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 py-2 text-sm text-muted transition-all hover:border-primary/50 hover:text-primary"
+                >
+                  <svg className="h-3.5 w-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z" />
+                  </svg>
+                  {q}
+                </button>
+              ))}
+            </div>
+
+            {/* Daily Deal Banner (IA recommendation) */}
             <div className="mb-6">
               <DailyDealBanner
                 deal={mockDailyDeal}
@@ -307,27 +489,9 @@ export default function Home() {
               />
             </div>
 
-            {/* Filter Chips */}
-            <div className="mb-6">
-              <FilterChips onFilterChange={setHomeFilters} />
-            </div>
-
-            {/* Suggested queries */}
-            <div className="mb-6 flex flex-wrap justify-center gap-2">
-              {suggestedQueries.map((q) => (
-                <button
-                  key={q}
-                  onClick={() => handleSend(q)}
-                  className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs text-muted transition-all hover:border-primary/50 hover:text-primary"
-                >
-                  {q}
-                </button>
-              ))}
-            </div>
-
             {/* Categories (tiles with images) */}
             <div className="mb-6">
-              <h2 className="mb-3 text-sm font-semibold text-muted">Categorías</h2>
+              <h2 className="mb-3 text-sm font-semibold text-muted">Categorias</h2>
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
                 {categories.map((cat) => (
                   <CategoryTile key={cat.name} category={cat} onClick={() => handleSend(`Mejores ${cat.name.toLowerCase()} 2026`)} />
@@ -337,12 +501,7 @@ export default function Home() {
 
             {/* Enhanced Product Cards grid */}
             <div className="mb-6">
-              <h2 className="mb-3 text-sm font-semibold text-muted">
-                Productos destacados
-                {filteredProducts.length < mockProducts.length && (
-                  <span className="ml-2 text-xs font-normal">({filteredProducts.length} resultados)</span>
-                )}
-              </h2>
+              <h2 className="mb-3 text-sm font-semibold text-muted">Productos destacados</h2>
               <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                 {filteredProducts.map((p) => (
                   <ProductCardEnhanced
@@ -413,6 +572,16 @@ export default function Home() {
                           {msg.content}
                         </div>
                       </div>
+
+                      {/* AI Analysis Card */}
+                      {msg.quickTakes && msg.aiAnalysis && (
+                        <div className="sm:ml-11 ml-3">
+                          <AiAnalysisCard
+                            quickTakes={msg.quickTakes}
+                            analysis={msg.aiAnalysis}
+                          />
+                        </div>
+                      )}
 
                       {/* VS Comparison (celulares) */}
                       {msg.vs && (
@@ -509,7 +678,7 @@ export default function Home() {
 
         {/* Sidebar derecho - oculto en mobile */}
         <aside className="hidden lg:block w-[280px] flex-shrink-0">
-          <FlashDealsSidebar onClickDeal={() => setSelectedProduct(null)} />
+          <AiInsightsSidebar />
         </aside>
       </div>
 
